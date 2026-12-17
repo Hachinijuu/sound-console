@@ -1,0 +1,11 @@
+# Exported apps: ignore everything in Build/ except the DMG people download
+Build/*
+!Build/SoundConsole.dmg
+
+# Local packaging scripts
+make-dmg.sh
+*.command
+
+# macOS / Xcode clutter
+.DS_Store
+xcuserdata/

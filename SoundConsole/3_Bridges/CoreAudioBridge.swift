@@ -29,19 +29,21 @@
 import CoreAudio
 
 enum CoreAudioBridge {
-    static func findPlayingApps() -> [String: [Int], [Set<String>]] {
-        guard let audioProcesses = try? AudioHardwareSystem.shared.processes else { return [] }     //ask for the list
-        var appList: Set<String> = []        //create a guest list
-        var idList: [String: [Int]] = [:]
+    static func findPlayingApps() -> Set<String> {
+        return Set(findPlayingProcesses().keys)
+    }
+    
+    static func findPlayingProcesses() -> [String: [AudioObjectID]] {
+        guard let runningProcesses = try? AudioHardwareSystem.shared.processes else { return [:] }
+        var idList: [String: [AudioObjectID]] = [:]
         
-        for process in audioProcesses {     //go thru it
-            guard let isPlaying = try? process.isRunningOutput else { continue }    //do u play?
-            if !isPlaying { continue }  //if u dont dont bother
-            guard let id = try? process.bundleID else { continue }  //do you have a name?
-            appList.insert(id)   //done, see you there
+        for process in runningProcesses {
+            guard let isPlaying = try? process.isRunningOutput else { continue }
+            if !isPlaying { continue }
+            guard let id = try? process.bundleID else { continue }
+            idList[id, default: []].append(process.id)
         }
         
-        return appList
+        return idList
     }
 }
-

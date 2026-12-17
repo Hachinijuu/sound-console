@@ -27,6 +27,7 @@
 // by sam kut
 import AppKit
 import Observation
+import CoreAudio
 
 @Observable
 final class ConsoleManager {      // final means uninheritable
@@ -34,6 +35,8 @@ final class ConsoleManager {      // final means uninheritable
     // MARK: - Groups
     var mainGroup = ChannelGroup()
     var hiddenGroup = ChannelGroup(isHidden: true)
+    
+    var taps: [String: ChannelTap] = [:]
     
     // MARK: - Action
     init() {
@@ -46,21 +49,21 @@ final class ConsoleManager {      // final means uninheritable
     }
     
     func refreshChannels() {
-        let playingIDs = CoreAudioBridge.findPlayingApps()      // ask core audio once
-
+        let playingIDs = CoreAudioBridge.findPlayingProcesses()      // ask core audio once
+        
         for app in AppBridge.findRunningApps() {
             // not playing? next
-            if !playingIDs.contains(app.id) { continue }
-
+            //if !playingIDs.contains(app.id) { continue }
+            guard let processes = playingIDs[app.id] else { continue }
+            
             // already on the console? next
             let isListed = mainGroup.channels.contains(where: { channel in channel.id == app.id })
             if isListed { continue }
-
+            
             // new and playing: add it at the end
             mainGroup.channels.append(app)
+            
+            taps[app.id] = ChannelTap(processes: processes)
         }
     }
 }
-
-    
-
