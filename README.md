@@ -32,17 +32,13 @@ And later:
 
 Sound Console ultimately intercepts and modifies other apps' sound output. Nothing is ever recorded or saved, and u can check, but constant single-use recording is used.
 
-## Requirements
-
-- macOS 15 or later
-
-## 🫵🏼🦉 [Get Sound Console](Build/SoundConsole.dmg?raw=true)
+## 🫵🏼🦉 [Get Sound Console](https://github.com/Hachinijuu/sound-console/raw/main/Build/SoundConsole.dmg)
 
 For macOS 15 or later. Installing takes about a minute: see [Install](#install) below.
 
 ## Install
 
-1. **Download** [SoundConsole.dmg](Build/SoundConsole.dmg?raw=true). It goes to your **Downloads** folder.
+1. **Download** [SoundConsole.dmg](https://github.com/Hachinijuu/sound-console/raw/main/Build/SoundConsole.dmg). It goes to your **Downloads** folder.
 2. **Double-click** `SoundConsole.dmg` to open it.
 3. In the window that appears, **drag the Sound Console icon onto the Applications folder**.
 4. Open your **Applications** folder and double-click **Sound Console**.
