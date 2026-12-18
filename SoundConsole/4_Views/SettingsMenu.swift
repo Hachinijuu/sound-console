@@ -29,9 +29,12 @@
 import SwiftUI
 
 struct SettingsMenu: View {
+    @Bindable var console: ConsoleManager
     @State private var hovering = false     // pointer hovering flag
     var body: some View {
             Menu {
+                Toggle("Show Hidden Channels", isOn: $console.showsHidden)
+                Divider()
                 Button("Quit Sound Console") {NSApplication.shared.terminate(nil)}.keyboardShortcut("q") // Quit Btn -- Last
             } label: {
                 Text("Sound Console Settings...") //.background(hovering ? Color.primary.opacity(0.1) : Color.clear)

@@ -37,8 +37,8 @@ struct Channel: Identifiable {
     
     // Controllable data
     var volume: Double = 1.0
-    //var isSolo: Bool
-    //var isMute: Bool
+    var isMuted = false
+    var isSoloed = false
     //var isHidden: Bool
     
     

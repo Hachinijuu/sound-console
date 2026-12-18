@@ -39,12 +39,29 @@ struct ConsoleView: View {
             Divider()
             
             ForEach($console.mainGroup.channels) { $channel in
-                ChannelRow(channel: $channel)
+                ChannelRow(channel: $channel,
+                           isSounding: console.isSounding(channel),
+                           onExclusiveSolo: { console.soloExclusively(channel.id) },
+                           onToggleHidden: { console.toggleHidden(channel.id) })
+            }
+            
+            if console.showsHidden && !console.hiddenGroup.channels.isEmpty {
+                Text("Hidden")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 6)
+                ForEach($console.hiddenGroup.channels) { $channel in
+                    ChannelRow(channel: $channel,
+                               isSounding: console.isSounding(channel),
+                               isHidden: true,
+                               onExclusiveSolo: { console.soloExclusively(channel.id) },
+                               onToggleHidden: { console.toggleHidden(channel.id) })
+                }
             }
             
             Divider()
             
-            SettingsMenu()
+            SettingsMenu(console: console)
         }   // VSTack allignments and padding:
         .padding(.top, 14)
         .padding(.horizontal, 6)

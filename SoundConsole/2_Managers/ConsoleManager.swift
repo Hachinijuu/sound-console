@@ -34,12 +34,29 @@ final class ConsoleManager {      // final means uninheritable
     
     // MARK: - Groups
     var mainGroup = ChannelGroup() {
-        didSet { applyGains() }     // a slider moves, the taps hear it
+        didSet {
+            applyGains()      // a slider moves, the taps hear it
+            saveSession()     // and the console writes it down
+        }
     }
-    var hiddenGroup = ChannelGroup(isHidden: true)
+    var hiddenGroup = ChannelGroup(isHidden: true) {
+        didSet {
+            applyGains()
+            saveSession()
+        }
+    }
+    var showsHidden = false
+    
+    var allChannels: [Channel] {
+        mainGroup.channels + hiddenGroup.channels
+    }
     
     // MARK: - Audio
     var taps: [String: ChannelTap] = [:]
+    
+    // MARK: - Session
+    @ObservationIgnored private var savedVolumes = SessionBridge.loadVolumes()
+    @ObservationIgnored private var savedHidden = SessionBridge.loadHidden()
     
     // MARK: - Action
     init() {
@@ -57,9 +74,15 @@ final class ConsoleManager {      // final means uninheritable
         for app in AppBridge.findRunningApps() {
             guard let processes = playingIDs[app.id] else { continue }      // silent, pass
             
-            let isListed = mainGroup.channels.contains(where: { channel in channel.id == app.id })
+            let isListed = allChannels.contains(where: { channel in channel.id == app.id })
             if !isListed {
-                mainGroup.channels.append(app)      // a new voice joins at the end
+                var channel = app
+                channel.volume = savedVolumes[app.id] ?? 1.0      // it comes back where it was left
+                if savedHidden.contains(app.id) {
+                    hiddenGroup.channels.append(channel)      // it remembers it was hidden
+                } else {
+                    mainGroup.channels.append(channel)      // a new voice joins at the end
+                }
             }
             retap(app.id, processes)
         }
@@ -72,9 +95,55 @@ final class ConsoleManager {      // final means uninheritable
     }
     
     func applyGains() {
-        for channel in mainGroup.channels {
-            let gain = Float(channel.volume * channel.volume)      // the ear hears in curves
+        for channel in allChannels {
+            let level = Float(channel.volume * channel.volume)      // the ear hears in curves
+            let gain = isSounding(channel) ? level : 0
             taps[channel.id]?.setGain(gain)
         }
+    }
+    
+    func saveSession() {
+        for channel in allChannels {
+            savedVolumes[channel.id] = channel.volume
+        }
+        SessionBridge.saveVolumes(savedVolumes)
+    }
+    
+    // MARK: - Mute & Solo
+    func isSounding(_ channel: Channel) -> Bool {
+        if channel.isMuted { return false }      // muted, always quiet
+        let anySolo = allChannels.contains(where: { other in other.isSoloed })
+        return !anySolo || channel.isSoloed      // with a solo in the room, only the soloed sing
+    }
+    
+    func soloExclusively(_ id: String) {
+        var main = mainGroup.channels
+        for i in main.indices {
+            main[i].isSoloed = (main[i].id == id)
+        }
+        var hidden = hiddenGroup.channels
+        for i in hidden.indices {
+            hidden[i].isSoloed = (hidden[i].id == id)
+        }
+        mainGroup.channels = main
+        hiddenGroup.channels = hidden
+    }
+    
+    // MARK: - Hidden
+    func isHidden(_ id: String) -> Bool {
+        hiddenGroup.channels.contains(where: { channel in channel.id == id })
+    }
+    
+    func toggleHidden(_ id: String) {
+        if let i = mainGroup.channels.firstIndex(where: { channel in channel.id == id }) {
+            let channel = mainGroup.channels.remove(at: i)
+            hiddenGroup.channels.append(channel)      // it steps into the shade
+            savedHidden.insert(id)
+        } else if let i = hiddenGroup.channels.firstIndex(where: { channel in channel.id == id }) {
+            let channel = hiddenGroup.channels.remove(at: i)
+            mainGroup.channels.append(channel)      // and back into the light, at the end
+            savedHidden.remove(id)
+        }
+        SessionBridge.saveHidden(savedHidden)
     }
 }
