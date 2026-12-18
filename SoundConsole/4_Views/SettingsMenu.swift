@@ -31,8 +31,14 @@ import SwiftUI
 struct SettingsMenu: View {
     @Bindable var console: ConsoleManager
     @State private var hovering = false     // pointer hovering flag
+    @Environment(\.openSettings) private var openSettings
     var body: some View {
             Menu {
+                Button("Settings…") {
+                    NSApp.activate()      // an agent app has to step forward before its window can
+                    openSettings()
+                }
+                .keyboardShortcut(",")
                 Toggle("Show Hidden Channels", isOn: $console.showsHidden)
                 Divider()
                 Button("Quit Sound Console") {NSApplication.shared.terminate(nil)}.keyboardShortcut("q") // Quit Btn -- Last

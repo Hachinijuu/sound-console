@@ -36,6 +36,7 @@ import SwiftUI
 
 @main
 struct SoundConsoleApp: App {
+    @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
     @State private var console = ConsoleManager()   // Console Instance
     var body: some Scene {
         MenuBarExtra(
@@ -45,5 +46,9 @@ struct SoundConsoleApp: App {
             ConsoleView(console: console)
         }
         .menuBarExtraStyle(.window)
+        
+        Settings {
+            SettingsView(console: console)
+        }
     }
 }

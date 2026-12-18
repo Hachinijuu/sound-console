@@ -42,6 +42,7 @@ struct ConsoleView: View {
                 ChannelRow(channel: $channel,
                            isSounding: console.isSounding(channel),
                            outputs: console.outputs,
+                           showsAssignButton: console.showsAssignButton,
                            onAssign: { uid in console.assign(channel.id, to: uid) },
                            onExclusiveSolo: { console.soloExclusively(channel.id) },
                            onToggleHidden: { console.toggleHidden(channel.id) })
@@ -57,6 +58,7 @@ struct ConsoleView: View {
                                isSounding: console.isSounding(channel),
                                isHidden: true,
                                outputs: console.outputs,
+                           showsAssignButton: console.showsAssignButton,
                                onAssign: { uid in console.assign(channel.id, to: uid) },
                                onExclusiveSolo: { console.soloExclusively(channel.id) },
                                onToggleHidden: { console.toggleHidden(channel.id) })

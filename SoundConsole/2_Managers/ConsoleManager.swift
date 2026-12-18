@@ -56,10 +56,23 @@ final class ConsoleManager {      // final means uninheritable
     var outputs: [OutputDevice] = []
     @ObservationIgnored private var mainOutputUID = CoreAudioBridge.findOutputUID()
     
+    // MARK: - Settings
+    var showsAssignButton = SessionBridge.loadFlag("showsAssignButton") {
+        didSet { SessionBridge.saveFlag(showsAssignButton, "showsAssignButton") }
+    }
+    var remembersMuteSolo = SessionBridge.loadFlag("remembersMuteSolo") {
+        didSet {
+            SessionBridge.saveFlag(remembersMuteSolo, "remembersMuteSolo")
+            if !remembersMuteSolo { forgetMuteSolo() }      // off means start clean next time
+        }
+    }
+    
     // MARK: - Session
     @ObservationIgnored private var savedVolumes = SessionBridge.loadVolumes()
     @ObservationIgnored private var savedHidden = SessionBridge.loadHidden()
     @ObservationIgnored private var savedOutputs = SessionBridge.loadOutputs()
+    @ObservationIgnored private var savedMuted = SessionBridge.loadSet("muted")
+    @ObservationIgnored private var savedSoloed = SessionBridge.loadSet("soloed")
     
     // MARK: - Action
     init() {
@@ -83,6 +96,10 @@ final class ConsoleManager {      // final means uninheritable
                 var channel = app
                 channel.volume = savedVolumes[app.id] ?? 1.0      // it comes back where it was left
                 channel.assignedOutput = savedOutputs[app.id]
+                if remembersMuteSolo {
+                    channel.isMuted = savedMuted.contains(app.id)
+                    channel.isSoloed = savedSoloed.contains(app.id)
+                }
                 if savedHidden.contains(app.id) {
                     hiddenGroup.channels.append(channel)      // it remembers it was hidden
                 } else {
@@ -151,6 +168,21 @@ final class ConsoleManager {      // final means uninheritable
             savedOutputs[channel.id] = channel.assignedOutput
         }
         SessionBridge.saveOutputs(savedOutputs)
+        
+        guard remembersMuteSolo else { return }
+        for channel in allChannels {
+            if channel.isMuted { savedMuted.insert(channel.id) } else { savedMuted.remove(channel.id) }
+            if channel.isSoloed { savedSoloed.insert(channel.id) } else { savedSoloed.remove(channel.id) }
+        }
+        SessionBridge.saveSet(savedMuted, "muted")
+        SessionBridge.saveSet(savedSoloed, "soloed")
+    }
+    
+    func forgetMuteSolo() {
+        savedMuted = []
+        savedSoloed = []
+        SessionBridge.saveSet(savedMuted, "muted")
+        SessionBridge.saveSet(savedSoloed, "soloed")
     }
     
     // MARK: - Mute & Solo

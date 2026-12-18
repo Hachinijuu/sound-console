@@ -50,6 +50,22 @@ enum SessionBridge {
         UserDefaults.standard.set(outputs, forKey: outputsKey)
     }
 
+    static func loadFlag(_ key: String) -> Bool {
+        UserDefaults.standard.bool(forKey: key)
+    }
+
+    static func saveFlag(_ isOn: Bool, _ key: String) {
+        UserDefaults.standard.set(isOn, forKey: key)
+    }
+
+    static func loadSet(_ key: String) -> Set<String> {
+        Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
+    }
+
+    static func saveSet(_ ids: Set<String>, _ key: String) {
+        UserDefaults.standard.set(Array(ids), forKey: key)
+    }
+
     private static let hiddenKey = "hidden"
 
     static func loadHidden() -> Set<String> {
