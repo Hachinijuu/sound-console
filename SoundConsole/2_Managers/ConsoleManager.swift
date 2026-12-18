@@ -33,9 +33,12 @@ import CoreAudio
 final class ConsoleManager {      // final means uninheritable
     
     // MARK: - Groups
-    var mainGroup = ChannelGroup()
+    var mainGroup = ChannelGroup() {
+        didSet { applyGains() }     // a slider moves, the taps hear it
+    }
     var hiddenGroup = ChannelGroup(isHidden: true)
     
+    // MARK: - Audio
     var taps: [String: ChannelTap] = [:]
     
     // MARK: - Action
@@ -52,18 +55,20 @@ final class ConsoleManager {      // final means uninheritable
         let playingIDs = CoreAudioBridge.findPlayingProcesses()      // ask core audio once
         
         for app in AppBridge.findRunningApps() {
-            // not playing? next
-            //if !playingIDs.contains(app.id) { continue }
-            guard let processes = playingIDs[app.id] else { continue }
+            guard let processes = playingIDs[app.id] else { continue }      // silent, pass
             
-            // already on the console? next
             let isListed = mainGroup.channels.contains(where: { channel in channel.id == app.id })
-            if isListed { continue }
+            if isListed { continue }      // already here
             
-            // new and playing: add it at the end
-            mainGroup.channels.append(app)
-            
+            mainGroup.channels.append(app)      // a new voice joins at the end
             taps[app.id] = ChannelTap(processes: processes)
+        }
+    }
+    
+    func applyGains() {
+        for channel in mainGroup.channels {
+            let gain = Float(channel.volume * channel.volume)      // the ear hears in curves
+            taps[channel.id]?.setGain(gain)
         }
     }
 }
