@@ -58,11 +58,17 @@ final class ConsoleManager {      // final means uninheritable
             guard let processes = playingIDs[app.id] else { continue }      // silent, pass
             
             let isListed = mainGroup.channels.contains(where: { channel in channel.id == app.id })
-            if isListed { continue }      // already here
-            
-            mainGroup.channels.append(app)      // a new voice joins at the end
-            taps[app.id] = ChannelTap(processes: processes)
+            if !isListed {
+                mainGroup.channels.append(app)      // a new voice joins at the end
+            }
+            retap(app.id, processes)
         }
+    }
+    
+    func retap(_ id: String, _ processes: [AudioObjectID]) {
+        if let tap = taps[id], Set(processes).isSubset(of: tap.processes) { return }      // same voices, same tap
+        taps[id] = ChannelTap(processes: processes)      // the old tap dissolves as the new one takes its place
+        applyGains()
     }
     
     func applyGains() {

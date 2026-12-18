@@ -36,20 +36,23 @@ import Synchronization
 
 nonisolated final class ChannelTap {
     // MARK: - Resources
+    let processes: Set<AudioObjectID>
     private var tap: AudioHardwareTap?
     private var device: AudioHardwareAggregateDevice?
     private var ioProcID: AudioDeviceIOProcID?
     private let audioQueue = DispatchQueue(label: "com.vibware.SoundConsole.audio", qos: .userInteractive)
 
     // MARK: - Gain
-    private let gainBits = Atomic<UInt32>(Float(1).bitPattern)   // one number, two threads, no waiting
+    private let gain = GainBox()
 
-    func setGain(_ gain: Float) {
-        gainBits.store(gain.bitPattern, ordering: .relaxed)
+    func setGain(_ value: Float) {
+        gain.value = value
     }
 
     // MARK: - Action
     init(processes: [AudioObjectID]) {
+        self.processes = Set(processes)
+
         // the tap listens to these processes and hushes the original while we listen
         let description = CATapDescription(stereoMixdownOfProcesses: processes)
         description.muteBehavior = .mutedWhenTapped
@@ -76,8 +79,10 @@ nonisolated final class ChannelTap {
         self.device = device
 
         // the heartbeat, a buffer every few milliseconds on the audio thread
+        // it holds the gain box, never the tap itself, so the tap can still let go
+        let gain = self.gain
         let status = AudioDeviceCreateIOProcIDWithBlock(&ioProcID, device.id, audioQueue) { _, inputData, _, outputData, _ in
-            let gain = Float(bitPattern: self.gainBits.load(ordering: .relaxed))
+            let level = gain.value
             let inputs = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: inputData))
             let outputs = UnsafeMutableAudioBufferListPointer(outputData)
             for i in 0..<min(inputs.count, outputs.count) {
@@ -88,7 +93,7 @@ nonisolated final class ChannelTap {
 
                 // every sample passes through the gain
                 for s in 0..<samples {
-                    target[s] = source[s] * gain
+                    target[s] = source[s] * level
                 }
             }
         }
@@ -96,5 +101,25 @@ nonisolated final class ChannelTap {
 
         // and it starts to breathe
         AudioDeviceStart(device.id, procID)
+    }
+
+    // the tap goes quiet and gives its pieces back
+    deinit {
+        if let device, let procID = ioProcID {
+            AudioDeviceStop(device.id, procID)
+            AudioDeviceDestroyIOProcID(device.id, procID)
+        }
+        if let device { try? AudioHardwareSystem.shared.destroyAggregateDevice(device) }
+        if let tap { try? AudioHardwareSystem.shared.destroyProcessTap(tap) }
+    }
+}
+
+// one number, two threads, no waiting
+nonisolated final class GainBox: Sendable {
+    private let bits = Atomic<UInt32>(Float(1).bitPattern)
+
+    var value: Float {
+        get { Float(bitPattern: bits.load(ordering: .relaxed)) }
+        set { bits.store(newValue.bitPattern, ordering: .relaxed) }
     }
 }
