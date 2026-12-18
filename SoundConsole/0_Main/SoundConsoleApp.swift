@@ -37,18 +37,7 @@ import SwiftUI
 @main
 struct SoundConsoleApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
-    @State private var console = ConsoleManager()   // Console Instance
     var body: some Scene {
-        MenuBarExtra(
-            "SoundConsole",
-            systemImage: "speaker.wave.2.fill"
-        )   {
-            ConsoleView(console: console)
-        }
-        .menuBarExtraStyle(.window)
-        
-        Settings {
-            SettingsView(console: console)
-        }
+        Settings { EmptyView() }      // the real windows live in PanelManager
     }
 }

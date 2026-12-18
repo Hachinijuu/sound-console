@@ -29,6 +29,13 @@
 import AppKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    let console = ConsoleManager()   // Console Instance
+    lazy var panel = PanelManager(console: console)
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        panel.start()      // the icon appears in the menu bar
+    }
+
     // one console at a time: the newest one takes the stage
     func applicationWillFinishLaunching(_ notification: Notification) {
         guard let id = Bundle.main.bundleIdentifier else { return }

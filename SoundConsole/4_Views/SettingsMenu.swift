@@ -31,13 +31,10 @@ import SwiftUI
 struct SettingsMenu: View {
     @Bindable var console: ConsoleManager
     @State private var hovering = false     // pointer hovering flag
-    @Environment(\.openSettings) private var openSettings
+    var onOpenSettings: () -> Void = {}
     var body: some View {
             Menu {
-                Button("Settings…") {
-                    NSApp.activate()      // an agent app has to step forward before its window can
-                    openSettings()
-                }
+                Button("Settings…") { onOpenSettings() }
                 .keyboardShortcut(",")
                 Toggle("Show Hidden Channels", isOn: $console.showsHidden)
                 Divider()

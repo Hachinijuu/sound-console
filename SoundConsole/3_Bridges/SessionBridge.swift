@@ -58,6 +58,14 @@ enum SessionBridge {
         UserDefaults.standard.set(isOn, forKey: key)
     }
 
+    static func loadNumber(_ key: String, default value: Double) -> Double {
+        UserDefaults.standard.object(forKey: key) as? Double ?? value
+    }
+
+    static func saveNumber(_ value: Double, _ key: String) {
+        UserDefaults.standard.set(value, forKey: key)
+    }
+
     static func loadSet(_ key: String) -> Set<String> {
         Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
     }

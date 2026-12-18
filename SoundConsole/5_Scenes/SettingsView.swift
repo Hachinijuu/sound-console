@@ -28,22 +28,9 @@
 
 import SwiftUI
 
-struct SettingsView: View {
-    @Bindable var console: ConsoleManager
-
-    var body: some View {
-        TabView {
-            GeneralSettings(console: console)
-                .tabItem { Label("General", systemImage: "gearshape") }
-            OutputSettings(console: console)
-                .tabItem { Label("Outputs", systemImage: "hifispeaker.2") }
-        }
-        .frame(width: 460)
-    }
-}
-
 struct GeneralSettings: View {
     @Bindable var console: ConsoleManager
+    @Bindable var panel: PanelManager
     @State private var opensAtLogin = LoginBridge.isEnabled
     @State private var needsApproval = LoginBridge.needsApproval
 
@@ -61,6 +48,16 @@ struct GeneralSettings: View {
                     Button("Allow in Login Items…") { LoginBridge.openLoginItems() }
                 }
             }
+            Section("Panel") {
+                Picker(selection: $panel.visibleRows) {
+                    Text("1:3").tag(3)
+                    Text("1:6").tag(6)
+                } label: {
+                    Text("Size")
+                    Text("Shows \(panel.visibleRows) channels before scrolling.")
+                }
+                .pickerStyle(.segmented)
+            }
             Section("Console") {
                 SettingToggle(title: "Remember Mute & Solo",
                               isOn: $console.remembersMuteSolo,
@@ -77,6 +74,7 @@ struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
+        .frame(width: 460, height: 470)      // forms scroll, so each tab needs a size of its own
         .onAppear { readLogin() }      // it may have changed in System Settings
     }
 
@@ -107,6 +105,7 @@ struct OutputSettings: View {
             }
         }
         .formStyle(.grouped)
+        .frame(width: 460, height: 170)
         .onAppear { soundEffectsUID = CoreAudioBridge.findSoundEffectsUID() }
     }
 }
