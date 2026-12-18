@@ -21,11 +21,11 @@ By **hachi/vibware**.
 - app volume.** the sliders
 - **I am taking** logic's Solo and Mute. Double click **S** to solo a channel exclusively.
 - **Saved sessions.** save your mix as a preset.
+- **Outputs and pan.** pick where each app plays and on which side.
+- **Drag to reorder.** open apps by their icon or name.
 
 And later:
 
-- **Outputs and pan.** pick where each app plays and on which side.
-- **Drag to reorder.** open apps by their icon or name.
 - **Click.** to bring it to the front on your display.
 
 ## Why it asks to record audio
@@ -51,4 +51,6 @@ For macOS 15 or later. Installing takes about a minute: see [Install](#install) 
 
 ## License
 
-Sound Console is released under the [MIT License](LICENSE). Copyright (c) 2026 sam kut.
+Copyright (c) 2026 sam kut. All rights reserved. See [LICENSE](LICENSE).
+
+The source is public so you can see exactly what Sound Console does with your audio. You're welcome to read it, but not to copy, modify, build or redistribute it. To use Sound Console, [download the DMG](https://github.com/Hachinijuu/sound-console/raw/main/Build/SoundConsole.dmg).

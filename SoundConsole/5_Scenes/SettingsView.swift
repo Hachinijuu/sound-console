@@ -71,6 +71,10 @@ struct GeneralSettings: View {
                               isOn: $console.usesPan,
                               onText: "Each channel has a knob to lean it left or right.",
                               offText: "Every channel plays centered.")
+                SettingToggle(title: "System Sounds Channel",
+                              isOn: $console.showsSystemSounds,
+                              onText: "Alerts and notifications get a channel of their own.",
+                              offText: "Alerts play the way macOS sets them.")
                 SettingToggle(title: "Remember Mute & Solo",
                               isOn: $console.remembersMuteSolo,
                               onText: "Mute and solo come back the way you left them.",
@@ -86,7 +90,7 @@ struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 460, height: 650)      // forms scroll, so each tab needs a size of its own
+        .frame(width: 460, height: 710)      // forms scroll, so each tab needs a size of its own
         .onAppear { readLogin() }      // it may have changed in System Settings
     }
 
@@ -98,26 +102,22 @@ struct GeneralSettings: View {
 
 struct OutputSettings: View {
     @Bindable var console: ConsoleManager
-    @State private var soundEffectsUID = CoreAudioBridge.findSoundEffectsUID()
 
     var body: some View {
         Form {
             Section {
-                Picker(selection: $soundEffectsUID) {
+                Picker(selection: $console.consoleOutput) {
+                    Text("Follow macOS").tag(String?.none)
                     ForEach(console.outputs) { output in
                         Text(output.name).tag(Optional(output.id))
                     }
                 } label: {
-                    Text("System Sounds")
-                    Text("Alerts and notifications play through this device.")
-                }
-                .onChange(of: soundEffectsUID) { _, uid in
-                    if let uid { CoreAudioBridge.setSoundEffects(uid) }
+                    Text("Console Output")
+                    Text(console.consoleOutput == nil ? "Main plays wherever macOS plays." : "Main stays on these speakers, whatever macOS does.")
                 }
             }
         }
         .formStyle(.grouped)
         .frame(width: 460, height: 170)
-        .onAppear { soundEffectsUID = CoreAudioBridge.findSoundEffectsUID() }
     }
 }

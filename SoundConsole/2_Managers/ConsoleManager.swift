@@ -78,6 +78,12 @@ final class ConsoleManager {      // final means uninheritable
             applyGains()      // every knob steps aside, or comes back
         }
     }
+    var showsSystemSounds = SessionBridge.loadFlag("showsSystemSounds", default: true) {
+        didSet {
+            SessionBridge.saveFlag(showsSystemSounds, "showsSystemSounds")
+            if !showsSystemSounds { removeSystemSounds() }      // the alerts go back to macOS
+        }
+    }
     var remembersMuteSolo = SessionBridge.loadFlag("remembersMuteSolo") {
         didSet {
             SessionBridge.saveFlag(remembersMuteSolo, "remembersMuteSolo")
@@ -112,26 +118,51 @@ final class ConsoleManager {      // final means uninheritable
             guard let processes = playingIDs[app.id] else { continue }      // silent, pass
             
             let isListed = allChannels.contains(where: { channel in channel.id == app.id })
-            if !isListed {
-                var channel = app
-                channel.volume = savedVolumes[app.id] ?? 1.0      // it comes back where it was left
-                channel.pan = savedPans[app.id] ?? 0
-                channel.assignedOutput = savedOutputs[app.id]
-                if remembersMuteSolo {
-                    channel.isMuted = savedMuted.contains(app.id)
-                    channel.isSoloed = savedSoloed.contains(app.id)
-                }
-                if savedHidden.contains(app.id) {
-                    var hidden = hiddenGroup.channels
-                    seat(channel, in: &hidden)      // it remembers it was hidden
-                    hiddenGroup.channels = hidden
-                } else {
-                    var main = mainGroup.channels
-                    seat(channel, in: &main)      // a new voice joins at the end, or back in its old seat
-                    mainGroup.channels = main
-                }
-            }
+            if !isListed { join(app) }
             retap(app.id, processes)
+        }
+        if showsSystemSounds { refreshSystemSounds() }
+    }
+    
+    // MARK: - System Sounds
+    // alerts get a channel too, tapped from the start so the first chime already obeys
+    func refreshSystemSounds() {
+        let id = CoreAudioBridge.systemSoundsID
+        let processes = CoreAudioBridge.findSystemSoundProcesses()
+        guard !processes.isEmpty else { return }
+        if !allChannels.contains(where: { channel in channel.id == id }) {
+            let icon = NSWorkspace.shared.icon(forFile: "/System/Applications/System Settings.app")
+            join(Channel(id: id, name: "System", icon: icon))
+        }
+        retap(id, processes)
+    }
+    
+    func removeSystemSounds() {
+        let id = CoreAudioBridge.systemSoundsID
+        taps[id] = nil      // the tap lets go and macOS plays them as before
+        mainGroup.channels.removeAll { channel in channel.id == id }
+        hiddenGroup.channels.removeAll { channel in channel.id == id }
+    }
+    
+    // a voice steps in with everything it had last time
+    func join(_ newcomer: Channel) {
+        var channel = newcomer
+        let id = channel.id
+        channel.volume = savedVolumes[id] ?? 1.0      // it comes back where it was left
+        channel.pan = savedPans[id] ?? 0
+        channel.assignedOutput = savedOutputs[id]
+        if remembersMuteSolo {
+            channel.isMuted = savedMuted.contains(id)
+            channel.isSoloed = savedSoloed.contains(id)
+        }
+        if savedHidden.contains(id) {
+            var hidden = hiddenGroup.channels
+            seat(channel, in: &hidden)      // it remembers it was hidden
+            hiddenGroup.channels = hidden
+        } else {
+            var main = mainGroup.channels
+            seat(channel, in: &main)      // a new voice joins at the end, or back in its old seat
+            mainGroup.channels = main
         }
     }
     
