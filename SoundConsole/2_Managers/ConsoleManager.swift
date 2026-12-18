@@ -60,6 +60,12 @@ final class ConsoleManager {      // final means uninheritable
     var showsAssignButton = SessionBridge.loadFlag("showsAssignButton") {
         didSet { SessionBridge.saveFlag(showsAssignButton, "showsAssignButton") }
     }
+    var usesStudioSound = SessionBridge.loadFlag("usesStudioSound") {
+        didSet {
+            SessionBridge.saveFlag(usesStudioSound, "usesStudioSound")
+            applyGains()      // every fader changes its curve at once
+        }
+    }
     var remembersMuteSolo = SessionBridge.loadFlag("remembersMuteSolo") {
         didSet {
             SessionBridge.saveFlag(remembersMuteSolo, "remembersMuteSolo")
@@ -123,7 +129,11 @@ final class ConsoleManager {      // final means uninheritable
     }
     
     func gain(for channel: Channel) -> Float {
-        isSounding(channel) ? Float(channel.volume * channel.volume) : 0      // the ear hears in curves
+        guard isSounding(channel) else { return 0 }
+        if usesStudioSound {
+            return Float(channel.volume * channel.volume)      // studio sound: the ear hears in curves
+        }
+        return Float(channel.volume)      // by default, a straight percentage like the system slider
     }
     
     // MARK: - Outputs

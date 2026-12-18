@@ -59,6 +59,10 @@ struct GeneralSettings: View {
                 .pickerStyle(.segmented)
             }
             Section("Console") {
+                SettingToggle(title: "Studio Sound",
+                              isOn: $console.usesStudioSound,
+                              onText: "The slider follows the ear, like a studio fader: finer at low volume.",
+                              offText: "The slider lowers volume by percentage, like the system slider.")
                 SettingToggle(title: "Remember Mute & Solo",
                               isOn: $console.remembersMuteSolo,
                               onText: "Mute and solo come back the way you left them.",
@@ -74,7 +78,7 @@ struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 460, height: 470)      // forms scroll, so each tab needs a size of its own
+        .frame(width: 460, height: 530)      // forms scroll, so each tab needs a size of its own
         .onAppear { readLogin() }      // it may have changed in System Settings
     }
 

@@ -136,16 +136,21 @@ final class PanelManager {
         if isWindowed, let saved = windowedTopLeft {
             topLeft = saved
         } else {
-            guard let button = statusItem?.button, let buttonWindow = button.window else { return }
-            let iconFrame = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil))
+            guard let iconFrame = iconFrame() else { return }
             topLeft = NSPoint(x: iconFrame.midX - panel.frame.width / 2, y: iconFrame.minY - 4)
-            if let screen = buttonWindow.screen?.visibleFrame {
+            if let screen = statusItem?.button?.window?.screen?.visibleFrame {
                 topLeft.x = min(max(topLeft.x, screen.minX + 8), screen.maxX - panel.frame.width - 8)      // never off the edge
             }
         }
         isPlacing = true
         panel.setFrameTopLeftPoint(topLeft)
         isPlacing = false
+    }
+    
+    // where the menu bar icon sits on screen
+    func iconFrame() -> NSRect? {
+        guard let button = statusItem?.button, let buttonWindow = button.window else { return nil }
+        return buttonWindow.convertToScreen(button.convert(button.bounds, to: nil))
     }
     
     func applyLevel() {
@@ -160,7 +165,11 @@ final class PanelManager {
     func watchOutsideClicks() {
         stopWatching()
         clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            MainActor.assumeIsolated { self?.hide() }      // a click anywhere else folds it away
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if self.iconFrame()?.contains(NSEvent.mouseLocation) == true { return }      // the icon answers its own click
+                self.hide()      // a click anywhere else folds it away
+            }
         }
     }
     
