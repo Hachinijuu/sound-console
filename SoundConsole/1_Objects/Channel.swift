@@ -39,6 +39,7 @@ struct Channel: Identifiable {
     var volume: Double = 1.0
     var isMuted = false
     var isSoloed = false
+    var assignedOutput: String? = nil      // nil means it follows macOS
     //var isHidden: Bool
     
     

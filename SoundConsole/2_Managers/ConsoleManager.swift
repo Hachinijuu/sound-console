@@ -53,15 +53,19 @@ final class ConsoleManager {      // final means uninheritable
     
     // MARK: - Audio
     var taps: [String: ChannelTap] = [:]
+    var outputs: [OutputDevice] = []
+    @ObservationIgnored private var mainOutputUID = CoreAudioBridge.findOutputUID()
     
     // MARK: - Session
     @ObservationIgnored private var savedVolumes = SessionBridge.loadVolumes()
     @ObservationIgnored private var savedHidden = SessionBridge.loadHidden()
+    @ObservationIgnored private var savedOutputs = SessionBridge.loadOutputs()
     
     // MARK: - Action
     init() {
         Task {
             while true {
+                refreshOutputs()
                 refreshChannels()
                 try? await Task.sleep(for: .seconds(1))
             }
@@ -78,6 +82,7 @@ final class ConsoleManager {      // final means uninheritable
             if !isListed {
                 var channel = app
                 channel.volume = savedVolumes[app.id] ?? 1.0      // it comes back where it was left
+                channel.assignedOutput = savedOutputs[app.id]
                 if savedHidden.contains(app.id) {
                     hiddenGroup.channels.append(channel)      // it remembers it was hidden
                 } else {
@@ -90,16 +95,51 @@ final class ConsoleManager {      // final means uninheritable
     
     func retap(_ id: String, _ processes: [AudioObjectID]) {
         if let tap = taps[id], Set(processes).isSubset(of: tap.processes) { return }      // same voices, same tap
-        taps[id] = ChannelTap(processes: processes)      // the old tap dissolves as the new one takes its place
-        applyGains()
+        guard let channel = allChannels.first(where: { channel in channel.id == id }) else { return }
+        taps[id] = ChannelTap(processes: processes, outputUID: outputUID(for: channel), gain: gain(for: channel))      // the old tap dissolves as the new one takes its place
     }
     
     func applyGains() {
         for channel in allChannels {
-            let level = Float(channel.volume * channel.volume)      // the ear hears in curves
-            let gain = isSounding(channel) ? level : 0
-            taps[channel.id]?.setGain(gain)
+            taps[channel.id]?.setGain(gain(for: channel))
         }
+    }
+    
+    func gain(for channel: Channel) -> Float {
+        isSounding(channel) ? Float(channel.volume * channel.volume) : 0      // the ear hears in curves
+    }
+    
+    // MARK: - Outputs
+    func refreshOutputs() {
+        let found = CoreAudioBridge.findOutputDevices()
+        if found != outputs { outputs = found }      // the menu only redraws when something plugs in or out
+        mainOutputUID = CoreAudioBridge.findOutputUID()
+        rebuildTaps()
+    }
+    
+    func outputUID(for channel: Channel) -> String? {
+        if let assigned = channel.assignedOutput, outputs.contains(where: { output in output.id == assigned }) {
+            return assigned      // its own speakers, while they're here
+        }
+        return mainOutputUID      // otherwise it follows macOS, and keeps its choice for later
+    }
+    
+    func rebuildTaps() {
+        for channel in allChannels {
+            guard let tap = taps[channel.id] else { continue }
+            let target = outputUID(for: channel)
+            if tap.outputUID == target { continue }      // already speaking where it should
+            taps[channel.id] = ChannelTap(processes: Array(tap.processes), outputUID: target, gain: gain(for: channel))      // the new tap is born before the old one lets go, so nothing slips through
+        }
+    }
+    
+    func assign(_ id: String, to uid: String?) {
+        if let i = mainGroup.channels.firstIndex(where: { channel in channel.id == id }) {
+            mainGroup.channels[i].assignedOutput = uid
+        } else if let i = hiddenGroup.channels.firstIndex(where: { channel in channel.id == id }) {
+            hiddenGroup.channels[i].assignedOutput = uid
+        }
+        rebuildTaps()
     }
     
     func saveSession() {
@@ -107,6 +147,10 @@ final class ConsoleManager {      // final means uninheritable
             savedVolumes[channel.id] = channel.volume
         }
         SessionBridge.saveVolumes(savedVolumes)
+        for channel in allChannels {
+            savedOutputs[channel.id] = channel.assignedOutput
+        }
+        SessionBridge.saveOutputs(savedOutputs)
     }
     
     // MARK: - Mute & Solo

@@ -30,5 +30,6 @@ import SwiftUI
 
 extension Color {
     static let muteOn = Color(red: 32 / 255, green: 113 / 255, blue: 136 / 255)
+    static let assignOn = Color(red: 28 / 255, green: 121 / 255, blue: 51 / 255)
     static let soloOn = Color(red: 153 / 255, green: 128 / 255, blue: 0 / 255)
 }

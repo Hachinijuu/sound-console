@@ -37,6 +37,7 @@ import Synchronization
 nonisolated final class ChannelTap {
     // MARK: - Resources
     let processes: Set<AudioObjectID>
+    let outputUID: String?
     private var tap: AudioHardwareTap?
     private var device: AudioHardwareAggregateDevice?
     private var ioProcID: AudioDeviceIOProcID?
@@ -50,8 +51,10 @@ nonisolated final class ChannelTap {
     }
 
     // MARK: - Action
-    init(processes: [AudioObjectID]) {
+    init(processes: [AudioObjectID], outputUID: String?, gain startGain: Float = 1) {
         self.processes = Set(processes)
+        self.outputUID = outputUID
+        gain.value = startGain      // born already at the right level
 
         // the tap listens to these processes and hushes the original while we listen
         let description = CATapDescription(stereoMixdownOfProcesses: processes)
@@ -61,8 +64,8 @@ nonisolated final class ChannelTap {
               let tapUID = try? tap.uid else { print("tap failed"); return }
         self.tap = tap
 
-        // whatever macOS is speaking through right now
-        guard let outputUID = try? AudioHardwareSystem.shared.defaultOutputDevice?.uid else { print("no output"); return }
+        // the speakers this channel was sent to
+        guard let outputUID else { print("no output"); return }
 
         // a hidden device: the tap goes in, the speakers come out
         let deviceDescription: [String: Any] = [

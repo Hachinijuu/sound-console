@@ -41,6 +41,8 @@ struct ConsoleView: View {
             ForEach($console.mainGroup.channels) { $channel in
                 ChannelRow(channel: $channel,
                            isSounding: console.isSounding(channel),
+                           outputs: console.outputs,
+                           onAssign: { uid in console.assign(channel.id, to: uid) },
                            onExclusiveSolo: { console.soloExclusively(channel.id) },
                            onToggleHidden: { console.toggleHidden(channel.id) })
             }
@@ -54,6 +56,8 @@ struct ConsoleView: View {
                     ChannelRow(channel: $channel,
                                isSounding: console.isSounding(channel),
                                isHidden: true,
+                               outputs: console.outputs,
+                               onAssign: { uid in console.assign(channel.id, to: uid) },
                                onExclusiveSolo: { console.soloExclusively(channel.id) },
                                onToggleHidden: { console.toggleHidden(channel.id) })
                 }

@@ -40,6 +40,16 @@ enum SessionBridge {
         UserDefaults.standard.set(volumes, forKey: volumesKey)
     }
 
+    private static let outputsKey = "outputs"
+
+    static func loadOutputs() -> [String: String] {
+        UserDefaults.standard.dictionary(forKey: outputsKey) as? [String: String] ?? [:]
+    }
+
+    static func saveOutputs(_ outputs: [String: String]) {
+        UserDefaults.standard.set(outputs, forKey: outputsKey)
+    }
+
     private static let hiddenKey = "hidden"
 
     static func loadHidden() -> Set<String> {
