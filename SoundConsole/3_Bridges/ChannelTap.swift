@@ -44,17 +44,19 @@ nonisolated final class ChannelTap {
     private let audioQueue = DispatchQueue(label: "com.vibware.SoundConsole.audio", qos: .userInteractive)
 
     // MARK: - Gain
-    private let gain = GainBox()
+    private let left = GainBox()
+    private let right = GainBox()
 
-    func setGain(_ value: Float) {
-        gain.value = value
+    func setGains(_ gains: (left: Float, right: Float)) {
+        left.value = gains.left
+        right.value = gains.right
     }
 
     // MARK: - Action
-    init(processes: [AudioObjectID], outputUID: String?, gain startGain: Float = 1) {
+    init(processes: [AudioObjectID], outputUID: String?, gains startGains: (left: Float, right: Float) = (1, 1)) {
         self.processes = Set(processes)
         self.outputUID = outputUID
-        gain.value = startGain      // born already at the right level
+        setGains(startGains)      // born already at the right level and side
 
         // the tap listens to these processes and hushes the original while we listen
         let description = CATapDescription(stereoMixdownOfProcesses: processes)
@@ -82,10 +84,11 @@ nonisolated final class ChannelTap {
         self.device = device
 
         // the heartbeat, a buffer every few milliseconds on the audio thread
-        // it holds the gain box, never the tap itself, so the tap can still let go
-        let gain = self.gain
+        // it holds the gain boxes, never the tap itself, so the tap can still let go
+        let left = self.left
+        let right = self.right
         let status = AudioDeviceCreateIOProcIDWithBlock(&ioProcID, device.id, audioQueue) { _, inputData, _, outputData, _ in
-            let level = gain.value
+            let levels = [left.value, right.value]
             let inputs = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: inputData))
             let outputs = UnsafeMutableAudioBufferListPointer(outputData)
             for i in 0..<min(inputs.count, outputs.count) {
@@ -93,10 +96,12 @@ nonisolated final class ChannelTap {
                       let target = outputs[i].mData?.assumingMemoryBound(to: Float.self) else { continue }
                 let bytes = min(inputs[i].mDataByteSize, outputs[i].mDataByteSize)
                 let samples = Int(bytes) / MemoryLayout<Float>.size
+                let width = Int(outputs[i].mNumberChannels)
 
-                // every sample passes through the gain
+                // every sample passes through the gain of its side
                 for s in 0..<samples {
-                    target[s] = source[s] * level
+                    let side = width > 1 ? s % width : i      // woven left, right, left… or one side per buffer
+                    target[s] = source[s] * levels[side % 2]
                 }
             }
         }

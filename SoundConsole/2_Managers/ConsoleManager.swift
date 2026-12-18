@@ -75,6 +75,7 @@ final class ConsoleManager {      // final means uninheritable
     
     // MARK: - Session
     @ObservationIgnored private var savedVolumes = SessionBridge.loadVolumes()
+    @ObservationIgnored private var savedPans = SessionBridge.loadPans()
     @ObservationIgnored private var savedHidden = SessionBridge.loadHidden()
     @ObservationIgnored private var savedOutputs = SessionBridge.loadOutputs()
     @ObservationIgnored private var savedMuted = SessionBridge.loadSet("muted")
@@ -101,6 +102,7 @@ final class ConsoleManager {      // final means uninheritable
             if !isListed {
                 var channel = app
                 channel.volume = savedVolumes[app.id] ?? 1.0      // it comes back where it was left
+                channel.pan = savedPans[app.id] ?? 0
                 channel.assignedOutput = savedOutputs[app.id]
                 if remembersMuteSolo {
                     channel.isMuted = savedMuted.contains(app.id)
@@ -119,12 +121,12 @@ final class ConsoleManager {      // final means uninheritable
     func retap(_ id: String, _ processes: [AudioObjectID]) {
         if let tap = taps[id], Set(processes).isSubset(of: tap.processes) { return }      // same voices, same tap
         guard let channel = allChannels.first(where: { channel in channel.id == id }) else { return }
-        taps[id] = ChannelTap(processes: processes, outputUID: outputUID(for: channel), gain: gain(for: channel))      // the old tap dissolves as the new one takes its place
+        taps[id] = ChannelTap(processes: processes, outputUID: outputUID(for: channel), gains: gains(for: channel))      // the old tap dissolves as the new one takes its place
     }
     
     func applyGains() {
         for channel in allChannels {
-            taps[channel.id]?.setGain(gain(for: channel))
+            taps[channel.id]?.setGains(gains(for: channel))
         }
     }
     
@@ -134,6 +136,15 @@ final class ConsoleManager {      // final means uninheritable
             return Float(channel.volume * channel.volume)      // studio sound: the ear hears in curves
         }
         return Float(channel.volume)      // by default, a straight percentage like the system slider
+    }
+    
+    // the knob leans the sound: the far side thins out, the near side stays whole
+    func gains(for channel: Channel) -> (left: Float, right: Float) {
+        let level = gain(for: channel)
+        let pan = Float(channel.pan)
+        let left: Float = pan > 0 ? 1 - pan : 1
+        let right: Float = pan < 0 ? 1 + pan : 1
+        return (level * left, level * right)
     }
     
     // MARK: - Outputs
@@ -156,7 +167,7 @@ final class ConsoleManager {      // final means uninheritable
             guard let tap = taps[channel.id] else { continue }
             let target = outputUID(for: channel)
             if tap.outputUID == target { continue }      // already speaking where it should
-            taps[channel.id] = ChannelTap(processes: Array(tap.processes), outputUID: target, gain: gain(for: channel))      // the new tap is born before the old one lets go, so nothing slips through
+            taps[channel.id] = ChannelTap(processes: Array(tap.processes), outputUID: target, gains: gains(for: channel))      // the new tap is born before the old one lets go, so nothing slips through
         }
     }
     
@@ -174,6 +185,10 @@ final class ConsoleManager {      // final means uninheritable
             savedVolumes[channel.id] = channel.volume
         }
         SessionBridge.saveVolumes(savedVolumes)
+        for channel in allChannels {
+            savedPans[channel.id] = channel.pan
+        }
+        SessionBridge.savePans(savedPans)
         for channel in allChannels {
             savedOutputs[channel.id] = channel.assignedOutput
         }

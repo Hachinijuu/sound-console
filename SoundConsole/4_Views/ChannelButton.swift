@@ -36,9 +36,9 @@ struct ChannelButton: View {
     var body: some View {
         Text(letter)
             .font(.system(size: 11, weight: .bold))
-            .foregroundStyle(isOn ? Color.white : Color.secondary)
+            .foregroundStyle(isOn ? Color.white : Color.primary.opacity(0.7))
             .frame(width: 22, height: 22)
-            .background(isOn ? onColor : Color.primary.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
+            .background(isOn ? onColor : Color.primary.opacity(0.18), in: RoundedRectangle(cornerRadius: 6))
             .contentShape(Rectangle())      // the whole square listens, not just the letter
     }
 }

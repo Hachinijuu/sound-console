@@ -43,7 +43,7 @@ struct ChannelRow: View {
             Image(nsImage: channel.icon)    //App Image
                 .resizable()
                 .frame (width: 32, height: 32)
-            VStack(alignment: .leading) {
+            VStack(alignment: .leading, spacing: 2) {      // the name and its fader, close together
                 HStack(spacing: 6) {
                     Text(channel.name)      // App Name
                         .font(.system(size:13, weight: .bold))
@@ -53,8 +53,10 @@ struct ChannelRow: View {
                 }
                 Slider(value: $channel.volume, in: 0...1)   //Volume Slider
                     .tint(.white)
+                    .controlSize(.small)      // a thinner fader, the same reach
                     .opacity(isSounding ? 1 : 0.4)      // a silent channel fades, the rest stays
             }
+            PanKnob(pan: $channel.pan)
             ChannelButton(letter: "M", isOn: channel.isMuted, onColor: .muteOn)
                 .onTapGesture { channel.isMuted.toggle() }
             ChannelButton(letter: "S", isOn: channel.isSoloed, onColor: .soloOn)
@@ -71,7 +73,6 @@ struct ChannelRow: View {
                 .menuIndicator(.hidden)
                 .fixedSize()
             }
-            //Pan Knob
         }
         .padding(.horizontal, 6)
         .opacity(isHidden ? 0.6 : 1)      // out of sight, still in the mix

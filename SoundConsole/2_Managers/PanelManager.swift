@@ -214,7 +214,7 @@ final class ConsolePanel: NSPanel {
                    backing: .buffered,
                    defer: false)
         hidesOnDeactivate = false
-        isMovableByWindowBackground = true
+        isMovableByWindowBackground = false      // the title carries the window, so the knobs can turn
         backgroundColor = .clear
         isOpaque = false
         hasShadow = true

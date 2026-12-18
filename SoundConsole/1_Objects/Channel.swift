@@ -37,6 +37,7 @@ struct Channel: Identifiable {
     
     // Controllable data
     var volume: Double = 1.0
+    var pan: Double = 0      // -1 left, 0 center, 1 right
     var isMuted = false
     var isSoloed = false
     var assignedOutput: String? = nil      // nil means it follows macOS
