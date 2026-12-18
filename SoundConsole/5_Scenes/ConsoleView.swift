@@ -27,6 +27,7 @@
 // by sam kut
 
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ConsoleView: View {
     @Bindable var console: ConsoleManager   // Reports to:
@@ -34,6 +35,8 @@ struct ConsoleView: View {
     @State private var listHeight: CGFloat = 0
     @State private var rowHeight: CGFloat = 36      // measured from a real row
     @State private var showsDock = false
+    @State private var draggingID: String?
+    @State private var isOverTitle = false
     private let gap: CGFloat = 8
     
     var body: some View {
@@ -41,7 +44,6 @@ struct ConsoleView: View {
             HStack {
                 Text("Sound Console")                            //title
                     .font(.system(size:13, weight: .bold))
-                Spacer()
                 if panel.isWindowed {
                     Image(systemName: panel.isAlwaysOnTop ? "pin.fill" : "pin")      // pinned floats above everything
                         .font(.system(size: 11))
@@ -50,11 +52,21 @@ struct ConsoleView: View {
                         .onTapGesture { panel.isAlwaysOnTop.toggle() }
                         .help(panel.isAlwaysOnTop ? "Unpin: let other windows cover it" : "Pin: keep it above every window")
                 }
+                Spacer()
             }
             .padding(.horizontal, 6)
             .contentShape(Rectangle())
             .gesture(WindowDragGesture())      // the title is the handle
             .onTapGesture(count: 2) { panel.dock() }      // two clicks send it home, one stray click doesn't
+            .overlay(alignment: .trailing) {
+                consoleAssign      // outside the handle, so it never carries the window
+                    .padding(.trailing, 6)
+                    .opacity(isOverTitle ? 1 : 0)
+                    .allowsHitTesting(isOverTitle)
+            }
+            .onHover { isNear in
+                withAnimation(.easeOut(duration: 0.15)) { isOverTitle = isNear }
+            }
             
             Divider()
             
@@ -66,9 +78,13 @@ struct ConsoleView: View {
                                    outputs: console.outputs,
                                    showsAssignButton: console.showsAssignButton,
                                    showsPan: console.usesPan,
+                                   showsDecibels: console.usesStudioSound,
+                                   mainLabel: console.mainLabel,
                                    onAssign: { uid in console.assign(channel.id, to: uid) },
                                    onExclusiveSolo: { console.soloExclusively(channel.id) },
-                                   onToggleHidden: { console.toggleHidden(channel.id) })
+                                   onToggleHidden: { console.toggleHidden(channel.id) },
+                                   onPickUp: { draggingID = channel.id })
+                        .onDrop(of: [.text], delegate: ReorderDrop(targetID: channel.id, draggingID: $draggingID, console: console))
                         .onGeometryChange(for: CGFloat.self) { proxy in proxy.size.height } action: { height in rowHeight = height }
                     }
                     
@@ -84,9 +100,13 @@ struct ConsoleView: View {
                                        outputs: console.outputs,
                                        showsAssignButton: console.showsAssignButton,
                                        showsPan: console.usesPan,
+                                       showsDecibels: console.usesStudioSound,
+                                       mainLabel: console.mainLabel,
                                        onAssign: { uid in console.assign(channel.id, to: uid) },
                                        onExclusiveSolo: { console.soloExclusively(channel.id) },
-                                       onToggleHidden: { console.toggleHidden(channel.id) })
+                                       onToggleHidden: { console.toggleHidden(channel.id) },
+                                   onPickUp: { draggingID = channel.id })
+                        .onDrop(of: [.text], delegate: ReorderDrop(targetID: channel.id, draggingID: $draggingID, console: console))
                         }
                     }
                 }
@@ -113,6 +133,20 @@ struct ConsoleView: View {
     // only a window hides its menu, and only if asked to
     private var hidesMenu: Bool {
         panel.isWindowed && panel.autoHidesSettings
+    }
+    
+    // the console's own a: where main plays, in the same column as the channels' a
+    private var consoleAssign: some View {
+        Menu {
+            ConsoleOutputPicker(console: console).pickerStyle(.inline)
+        } label: {
+            ChannelButton(letter: "A", isOn: console.consoleOutput != nil, onColor: .assignOn)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Console Output: where Main plays")
     }
     
     private var settingsMenu: some View {

@@ -37,6 +37,9 @@ struct SettingsMenu: View {
                 Button("Settings…") { onOpenSettings() }
                 .keyboardShortcut(",")
                 Toggle("Show Hidden Channels", isOn: $console.showsHidden)
+                Menu("Console Output") {
+                    ConsoleOutputPicker(console: console)
+                }
                 Divider()
                 Button("Quit Sound Console") {NSApplication.shared.terminate(nil)}.keyboardShortcut("q") // Quit Btn -- Last
             } label: {

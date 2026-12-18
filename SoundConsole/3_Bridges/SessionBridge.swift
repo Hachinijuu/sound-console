@@ -88,6 +88,22 @@ enum SessionBridge {
         UserDefaults.standard.set(Array(ids), forKey: key)
     }
 
+    static func loadText(_ key: String) -> String? {
+        UserDefaults.standard.string(forKey: key)
+    }
+
+    static func saveText(_ text: String?, _ key: String) {
+        UserDefaults.standard.set(text, forKey: key)
+    }
+
+    static func loadList(_ key: String) -> [String] {
+        UserDefaults.standard.stringArray(forKey: key) ?? []
+    }
+
+    static func saveList(_ ids: [String], _ key: String) {
+        UserDefaults.standard.set(ids, forKey: key)
+    }
+
     private static let hiddenKey = "hidden"
 
     static func loadHidden() -> Set<String> {

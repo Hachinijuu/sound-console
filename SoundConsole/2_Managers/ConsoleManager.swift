@@ -55,6 +55,12 @@ final class ConsoleManager {      // final means uninheritable
     var taps: [String: ChannelTap] = [:]
     var outputs: [OutputDevice] = []
     @ObservationIgnored private var mainOutputUID = CoreAudioBridge.findOutputUID()
+    var consoleOutput = SessionBridge.loadText("consoleOutput") {      // nil means main follows macOS
+        didSet {
+            SessionBridge.saveText(consoleOutput, "consoleOutput")
+            refreshOutputs()      // every channel on main moves with it
+        }
+    }
     
     // MARK: - Settings
     var showsAssignButton = SessionBridge.loadFlag("showsAssignButton") {
@@ -83,6 +89,7 @@ final class ConsoleManager {      // final means uninheritable
     @ObservationIgnored private var savedVolumes = SessionBridge.loadVolumes()
     @ObservationIgnored private var savedPans = SessionBridge.loadPans()
     @ObservationIgnored private var savedHidden = SessionBridge.loadHidden()
+    @ObservationIgnored private var savedOrder = SessionBridge.loadList("order")
     @ObservationIgnored private var savedOutputs = SessionBridge.loadOutputs()
     @ObservationIgnored private var savedMuted = SessionBridge.loadSet("muted")
     @ObservationIgnored private var savedSoloed = SessionBridge.loadSet("soloed")
@@ -115,9 +122,13 @@ final class ConsoleManager {      // final means uninheritable
                     channel.isSoloed = savedSoloed.contains(app.id)
                 }
                 if savedHidden.contains(app.id) {
-                    hiddenGroup.channels.append(channel)      // it remembers it was hidden
+                    var hidden = hiddenGroup.channels
+                    seat(channel, in: &hidden)      // it remembers it was hidden
+                    hiddenGroup.channels = hidden
                 } else {
-                    mainGroup.channels.append(channel)      // a new voice joins at the end
+                    var main = mainGroup.channels
+                    seat(channel, in: &main)      // a new voice joins at the end, or back in its old seat
+                    mainGroup.channels = main
                 }
             }
             retap(app.id, processes)
@@ -157,8 +168,19 @@ final class ConsoleManager {      // final means uninheritable
     func refreshOutputs() {
         let found = CoreAudioBridge.findOutputDevices()
         if found != outputs { outputs = found }      // the menu only redraws when something plugs in or out
-        mainOutputUID = CoreAudioBridge.findOutputUID()
+        if let chosen = consoleOutput, outputs.contains(where: { output in output.id == chosen }) {
+            mainOutputUID = chosen      // the console keeps its own speakers, whatever macOS does
+        } else {
+            mainOutputUID = CoreAudioBridge.findOutputUID()      // or follows the system, also while its choice is away
+        }
         rebuildTaps()
+    }
+    
+    // how main introduces itself in each channel's list
+    var mainLabel: String {
+        guard let chosen = consoleOutput,
+              let device = outputs.first(where: { output in output.id == chosen }) else { return "Main (macOS)" }
+        return "Main (\(device.name))"
     }
     
     func outputUID(for channel: Channel) -> String? {
@@ -234,6 +256,42 @@ final class ConsoleManager {      // final means uninheritable
         }
         mainGroup.channels = main
         hiddenGroup.channels = hidden
+    }
+    
+    // MARK: - Order
+    // a returning voice sits where it used to; a new one sits at the end
+    private func seat(_ channel: Channel, in channels: inout [Channel]) {
+        guard let rank = savedOrder.firstIndex(of: channel.id) else {
+            channels.append(channel)
+            return
+        }
+        let spot = channels.firstIndex(where: { other in (savedOrder.firstIndex(of: other.id) ?? Int.max) > rank }) ?? channels.endIndex
+        channels.insert(channel, at: spot)
+    }
+    
+    func move(_ id: String, onto targetID: String) {
+        guard id != targetID else { return }
+        var main = mainGroup.channels
+        var hidden = hiddenGroup.channels
+        guard reorder(&main, id, targetID) || reorder(&hidden, id, targetID) else { return }      // only within its own group
+        mainGroup.channels = main
+        hiddenGroup.channels = hidden
+        rememberOrder()
+    }
+    
+    // dragged down it lands after the target, dragged up it lands before
+    private func reorder(_ channels: inout [Channel], _ id: String, _ targetID: String) -> Bool {
+        guard let from = channels.firstIndex(where: { channel in channel.id == id }),
+              let target = channels.firstIndex(where: { channel in channel.id == targetID }) else { return false }
+        let channel = channels.remove(at: from)
+        channels.insert(channel, at: target)
+        return true
+    }
+    
+    private func rememberOrder() {
+        let current = allChannels.map { channel in channel.id }
+        savedOrder = current + savedOrder.filter { id in !current.contains(id) }      // the absent keep their place in line
+        SessionBridge.saveList(savedOrder, "order")
     }
     
     // MARK: - Hidden

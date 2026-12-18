@@ -32,15 +32,17 @@ struct AssignPicker: View {
     let selection: String?
     let outputs: [OutputDevice]
     let onAssign: (String?) -> Void
+    var mainLabel = "Main (macOS)"
+    var missingLabel = "Not connected – playing on Main"
 
     var body: some View {
         Picker("Assign", selection: Binding(get: { selection }, set: { uid in onAssign(uid) })) {
-            Text("Main (macOS)").tag(String?.none)
+            Text(mainLabel).tag(String?.none)
             ForEach(outputs) { output in
                 Text(output.name).tag(Optional(output.id))
             }
             if let selection, !outputs.contains(where: { output in output.id == selection }) {
-                Text("Not connected – playing on Main").tag(Optional(selection))      // the choice waits for its speakers
+                Text(missingLabel).tag(Optional(selection))      // the choice waits for its speakers
             }
         }
     }
