@@ -32,7 +32,9 @@ struct ConsoleView: View {
     @Bindable var console: ConsoleManager   // Reports to:
     let panel: PanelManager
     @State private var listHeight: CGFloat = 0
-    private let rowHeight: CGFloat = 48
+    @State private var rowHeight: CGFloat = 36      // measured from a real row
+    @State private var showsDock = false
+    private let gap: CGFloat = 8
     
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -63,9 +65,11 @@ struct ConsoleView: View {
                                    isSounding: console.isSounding(channel),
                                    outputs: console.outputs,
                                    showsAssignButton: console.showsAssignButton,
+                                   showsPan: console.usesPan,
                                    onAssign: { uid in console.assign(channel.id, to: uid) },
                                    onExclusiveSolo: { console.soloExclusively(channel.id) },
                                    onToggleHidden: { console.toggleHidden(channel.id) })
+                        .onGeometryChange(for: CGFloat.self) { proxy in proxy.size.height } action: { height in rowHeight = height }
                     }
                     
                     if console.showsHidden && !console.hiddenGroup.channels.isEmpty {
@@ -79,6 +83,7 @@ struct ConsoleView: View {
                                        isHidden: true,
                                        outputs: console.outputs,
                                        showsAssignButton: console.showsAssignButton,
+                                       showsPan: console.usesPan,
                                        onAssign: { uid in console.assign(channel.id, to: uid) },
                                        onExclusiveSolo: { console.soloExclusively(channel.id) },
                                        onToggleHidden: { console.toggleHidden(channel.id) })
@@ -88,16 +93,55 @@ struct ConsoleView: View {
                 .onGeometryChange(for: CGFloat.self) { proxy in proxy.size.height } action: { height in listHeight = height }
             }
             .scrollIndicators(.never)      // no scroll bar, ever
-            .frame(height: min(listHeight, rowHeight * CGFloat(panel.visibleRows) - 8))      // 1:3 or 1:6 before it scrolls
+            .frame(height: min(listHeight, visibleHeight))      // 1:3 or 1:6 before it scrolls
             
-            Divider()
-            
-            SettingsMenu(console: console, onOpenSettings: { panel.openSettings() })
+            if !hidesMenu {
+                Divider()
+                settingsMenu
+            }
         }   // VSTack allignments and padding:
         .padding(.top, 14)
         .padding(.horizontal, 6)
         .padding(.bottom, 6)
-        .frame(width: 340)
+        .frame(width: console.usesPan ? 376 : 340)      // the knobs bring their own room, the fader keeps its length
+        .overlay(alignment: .bottom) {
+            if hidesMenu { dock }
+        }
         .modifier(ConsoleBackground())
+    }
+    
+    // only a window hides its menu, and only if asked to
+    private var hidesMenu: Bool {
+        panel.isWindowed && panel.autoHidesSettings
+    }
+    
+    private var settingsMenu: some View {
+        SettingsMenu(console: console, onOpenSettings: { panel.openSettings() })
+    }
+    
+    // docked it shows whole rows; as a window the menu hides, and half a row peeks out instead
+    private var visibleHeight: CGFloat {
+        let rows = CGFloat(panel.visibleRows)
+        let whole = rows * rowHeight + (rows - 1) * gap
+        return hidesMenu ? whole + gap + rowHeight / 2 : whole
+    }
+    
+    // as a window, the menu rests below the edge and rises when the pointer comes near, like the dock
+    private var dock: some View {
+        VStack(spacing: 0) {
+            if showsDock {
+                settingsMenu
+                    .padding(4)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 14, alignment: .bottom)
+        .padding(.horizontal, 6)
+        .padding(.bottom, 6)
+        .contentShape(Rectangle())
+        .onHover { isNear in
+            withAnimation(.easeOut(duration: 0.2)) { showsDock = isNear }
+        }
     }
 }

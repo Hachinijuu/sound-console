@@ -66,6 +66,12 @@ final class ConsoleManager {      // final means uninheritable
             applyGains()      // every fader changes its curve at once
         }
     }
+    var usesPan = SessionBridge.loadFlag("usesPan", default: true) {
+        didSet {
+            SessionBridge.saveFlag(usesPan, "usesPan")
+            applyGains()      // every knob steps aside, or comes back
+        }
+    }
     var remembersMuteSolo = SessionBridge.loadFlag("remembersMuteSolo") {
         didSet {
             SessionBridge.saveFlag(remembersMuteSolo, "remembersMuteSolo")
@@ -141,7 +147,7 @@ final class ConsoleManager {      // final means uninheritable
     // the knob leans the sound: the far side thins out, the near side stays whole
     func gains(for channel: Channel) -> (left: Float, right: Float) {
         let level = gain(for: channel)
-        let pan = Float(channel.pan)
+        let pan = usesPan ? Float(channel.pan) : 0      // with pan off, everyone stands in the middle
         let left: Float = pan > 0 ? 1 - pan : 1
         let right: Float = pan < 0 ? 1 + pan : 1
         return (level * left, level * right)

@@ -58,7 +58,7 @@ nonisolated final class ChannelTap {
         self.outputUID = outputUID
         setGains(startGains)      // born already at the right level and side
 
-        // the tap listens to these processes and hushes the original while we listen
+        // the tap listens to these proce<sses and hushes the original while we listen
         let description = CATapDescription(stereoMixdownOfProcesses: processes)
         description.muteBehavior = .mutedWhenTapped
         description.isPrivate = true

@@ -64,6 +64,10 @@ enum SessionBridge {
         UserDefaults.standard.bool(forKey: key)
     }
 
+    static func loadFlag(_ key: String, default value: Bool) -> Bool {
+        UserDefaults.standard.object(forKey: key) as? Bool ?? value
+    }
+
     static func saveFlag(_ isOn: Bool, _ key: String) {
         UserDefaults.standard.set(isOn, forKey: key)
     }

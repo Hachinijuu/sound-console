@@ -34,12 +34,13 @@ struct ChannelRow: View {
     var isHidden = false
     var outputs: [OutputDevice] = []
     var showsAssignButton = false
+    var showsPan = true
     var onAssign: (String?) -> Void = { _ in }
     var onExclusiveSolo: () -> Void = {}
     var onToggleHidden: () -> Void = {}
     @State private var lastSoloTap = Date.distantPast
     var body: some View {
-        HStack {
+        HStack(spacing: 8) {
             Image(nsImage: channel.icon)    //App Image
                 .resizable()
                 .frame (width: 32, height: 32)
@@ -56,23 +57,28 @@ struct ChannelRow: View {
                     .controlSize(.small)      // a thinner fader, the same reach
                     .opacity(isSounding ? 1 : 0.4)      // a silent channel fades, the rest stays
             }
-            PanKnob(pan: $channel.pan)
-            ChannelButton(letter: "M", isOn: channel.isMuted, onColor: .muteOn)
-                .onTapGesture { channel.isMuted.toggle() }
-            ChannelButton(letter: "S", isOn: channel.isSoloed, onColor: .soloOn)
-                .onTapGesture { tapSolo() }
-            //Record
-            if showsAssignButton {
-                Menu {
-                    assignPicker.pickerStyle(.inline)      // the list opens straight away
-                } label: {
-                    ChannelButton(letter: "A", isOn: channel.assignedOutput != nil, onColor: .assignOn)
-                }
-                .menuStyle(.button)
-                .buttonStyle(.plain)
-                .menuIndicator(.hidden)
-                .fixedSize()
+            if showsPan {
+                PanKnob(pan: $channel.pan)
             }
+            HStack(spacing: 8) {
+                ChannelButton(letter: "M", isOn: channel.isMuted, onColor: .muteOn)
+                    .onTapGesture { channel.isMuted.toggle() }
+                ChannelButton(letter: "S", isOn: channel.isSoloed, onColor: .soloOn)
+                    .onTapGesture { tapSolo() }
+                //Record
+                if showsAssignButton {
+                    Menu {
+                        assignPicker.pickerStyle(.inline)      // the list opens straight away
+                    } label: {
+                        ChannelButton(letter: "A", isOn: channel.assignedOutput != nil, onColor: .assignOn)
+                    }
+                    .menuStyle(.button)
+                    .buttonStyle(.plain)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                }
+            }
+            .frame(width: buttonsWidth, alignment: .trailing)      // room for three always, so the fader keeps its length
         }
         .padding(.horizontal, 6)
         .opacity(isHidden ? 0.6 : 1)      // out of sight, still in the mix
@@ -81,6 +87,13 @@ struct ChannelRow: View {
             assignPicker
             Button(isHidden ? "Unhide" : "Hide") { onToggleHidden() }
         }
+    }
+
+    // three seats are always kept; only a fourth button takes from the fader
+    private var buttonsWidth: CGFloat {
+        let count = 2 + (showsAssignButton ? 1 : 0)      // m, s, a; r joins here later
+        let seats = CGFloat(max(3, count))
+        return seats * 22 + (seats - 1) * 8
     }
 
     private var connectedName: String? {

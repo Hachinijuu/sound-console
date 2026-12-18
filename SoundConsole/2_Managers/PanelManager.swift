@@ -41,6 +41,9 @@ final class PanelManager {
             applyLevel()
         }
     }
+    var autoHidesSettings = SessionBridge.loadFlag("autoHidesSettings", default: true) {
+        didSet { SessionBridge.saveFlag(autoHidesSettings, "autoHidesSettings") }
+    }
     var visibleRows = Int(SessionBridge.loadNumber("visibleRows", default: 3)) {
         didSet { SessionBridge.saveNumber(Double(visibleRows), "visibleRows") }
     }
